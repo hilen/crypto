@@ -1,0 +1,5 @@
+[package]
+name = "crypto_shorts"
+
+[dependencies]
+crypto = { path = "../.." }

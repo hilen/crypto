@@ -1,0 +1,12 @@
+main {
+    public = `-----BEGIN PUBLIC KEY-----
+    MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExJ7Azq+eqXa2f5LNLfBPySjFUlm3
+    kN8MrWneaTEmnQXEUyLZkp9cSJ2cKUWxk+9ZguYhEUdcnZpqWlHRnnCEcg==
+    -----END PUBLIC KEY-----
+    `
+    signature = crypto.unhex("162f1ece315a3658563e4ccded132cf039befa328fe5a83463813529283bff3bdadf26a77cba8d2826fe570245e224d4827158706038264bf43ded688506c963")?
+    if not crypto.p256_verify(public, "abc".bytes, signature)? or crypto.p256_verify(public, [], signature)? {
+        exit(2)
+    }
+    print("crypto passed")
+}

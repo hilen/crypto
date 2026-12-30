@@ -1,0 +1,12 @@
+main {
+    key = "12345678901234567890".bytes
+    if crypto.base32("foo".bytes) != "MZXW6===" or crypto.base64url([255 255])? != "__8" {
+        exit(1)
+    }
+    if crypto.hex(crypto.sha1("abc".bytes)?) != "a9993e364706816aba3e25717850c26c9cd0d89d" {
+        exit(1)
+    }
+    if crypto.sha384(key)?.count != 48 or crypto.sha512(key)?.count != 64 {
+        exit(1)
+    }
+}

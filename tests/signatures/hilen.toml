@@ -1,0 +1,5 @@
+[package]
+name = "crypto_signatures"
+
+[dependencies]
+crypto = { path = "../.." }
