@@ -159,3 +159,75 @@ bool hl_legacy_des(const uint8_t* key, size_t keys, const uint8_t* iv, size_t iv
     mbedtls_des3_free(&ctx);
     return ok;
 }
+
+bool hl_ige(const uint8_t *key, size_t keys, const uint8_t *iv, size_t ivs,
+            const uint8_t *input, size_t n, bool encrypt, uint8_t *out, size_t size) {
+    if (keys != 32 || ivs != 32 || n != size || n % 16) return false;
+    mbedtls_aes_context ctx;
+    mbedtls_aes_init(&ctx);
+    int status = encrypt ? mbedtls_aes_setkey_enc(&ctx, key, 256) : mbedtls_aes_setkey_dec(&ctx, key, 256);
+    const uint8_t *a = iv + (encrypt ? 0 : 16), *b = iv + (encrypt ? 16 : 0);
+    uint8_t block[16];
+    for (size_t i = 0; i < n && !status; i += 16) {
+        for (size_t j = 0; j < 16; ++j) block[j] = input[i+j] ^ a[j];
+        status = mbedtls_aes_crypt_ecb(&ctx, encrypt ? MBEDTLS_AES_ENCRYPT : MBEDTLS_AES_DECRYPT, block, block);
+        for (size_t j = 0; j < 16; ++j) out[i+j] = block[j] ^ b[j];
+        a = out + i;
+        b = input + i;
+    }
+    crypto_wipe(block, sizeof block);
+    mbedtls_aes_free(&ctx);
+    return status == 0;
+}
+
+bool hl_seal(const uint8_t *key, size_t keys, const uint8_t *nonce, size_t nonces,
+             const uint8_t *input, size_t n, bool encrypt, uint8_t *out, size_t size) {
+    if (keys != 32 || nonces != 24) return false;
+    if (encrypt) {
+        if (size != n + 16) return false;
+        crypto_aead_lock(out + 16, out, key, nonce, NULL, 0, input, n);
+        return true;
+    }
+    return n >= 16 && n - 16 == size && crypto_aead_unlock(out, input, key, nonce, NULL, 0, input + 16, size) == 0;
+}
+
+bool hl_derive512(const uint8_t *key, size_t keys, const uint8_t *salt, size_t salts,
+                  int32_t rounds, uint8_t *out, size_t size) {
+    return rounds > 0 && size == 64 && !mbedtls_pkcs5_pbkdf2_hmac_ext(MBEDTLS_MD_SHA512, key, keys, salt, salts, rounds, 64, out);
+}
+
+bool hl_mod_power(const uint8_t *base, size_t bases, const uint8_t *exponent, size_t exponents,
+                  const uint8_t *modulus, size_t moduli, uint8_t *out, size_t size) {
+    if (!moduli || moduli != size || moduli > 512 || bases > moduli || !exponents || exponents > 512) return false;
+    mbedtls_mpi a, e, m, result;
+    mbedtls_mpi_init(&a); mbedtls_mpi_init(&e); mbedtls_mpi_init(&m); mbedtls_mpi_init(&result);
+    bool ok = !mbedtls_mpi_read_binary(&a, base, bases) && !mbedtls_mpi_read_binary(&e, exponent, exponents)
+        && !mbedtls_mpi_read_binary(&m, modulus, moduli) && mbedtls_mpi_cmp_int(&m, 1) > 0
+        && mbedtls_mpi_cmp_mpi(&a, &m) < 0 && !mbedtls_mpi_exp_mod(&result, &a, &e, &m, NULL)
+        && !mbedtls_mpi_write_binary(&result, out, size);
+    mbedtls_mpi_free(&a); mbedtls_mpi_free(&e); mbedtls_mpi_free(&m); mbedtls_mpi_free(&result);
+    return ok;
+}
+
+bool hl_srp_client(const uint8_t *prime, size_t primes, const uint8_t *server, size_t servers,
+                   const uint8_t *multiplier, size_t multipliers, const uint8_t *verifier, size_t verifiers,
+                   const uint8_t *secret, size_t secrets, const uint8_t *mix, size_t mixes,
+                   const uint8_t *derived, size_t lengths, uint8_t *out, size_t size) {
+    if (primes != 256 || servers != 256 || multipliers != 32 || verifiers != 256 ||
+        secrets != 256 || mixes != 32 || lengths != 32 || size != 256) return false;
+    mbedtls_mpi p, b, k, v, a, u, x, t, e, s, limit;
+    mbedtls_mpi *parts[] = {&p, &b, &k, &v, &a, &u, &x, &t, &e, &s, &limit};
+    for (size_t i = 0; i < sizeof(parts)/sizeof(*parts); i++) mbedtls_mpi_init(parts[i]);
+    bool ok = !mbedtls_mpi_read_binary(&p, prime, primes) && !mbedtls_mpi_read_binary(&b, server, servers)
+        && !mbedtls_mpi_read_binary(&k, multiplier, multipliers) && !mbedtls_mpi_read_binary(&v, verifier, verifiers)
+        && !mbedtls_mpi_read_binary(&a, secret, secrets) && !mbedtls_mpi_read_binary(&u, mix, mixes)
+        && !mbedtls_mpi_read_binary(&x, derived, lengths) && mbedtls_mpi_cmp_int(&u, 0) > 0
+        && mbedtls_mpi_cmp_mpi(&b, &p) < 0 && mbedtls_mpi_cmp_int(&b, 0) > 0
+        && !mbedtls_mpi_mul_mpi(&t, &k, &v) && !mbedtls_mpi_sub_mpi(&t, &b, &t)
+        && !mbedtls_mpi_mod_mpi(&t, &t, &p) && !mbedtls_mpi_sub_mpi(&limit, &p, &t)
+        && mbedtls_mpi_bitlen(&t) > 1984 && mbedtls_mpi_bitlen(&limit) > 1984
+        && !mbedtls_mpi_mul_mpi(&e, &u, &x) && !mbedtls_mpi_add_mpi(&e, &a, &e)
+        && !mbedtls_mpi_exp_mod(&s, &t, &e, &p, NULL) && !mbedtls_mpi_write_binary(&s, out, size);
+    for (size_t i = 0; i < sizeof(parts)/sizeof(*parts); i++) mbedtls_mpi_free(parts[i]);
+    return ok;
+}

@@ -1,0 +1,16 @@
+test session_crypto_vectors {
+    key = unhex("603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4")?
+    message = unhex("6bc1bee22e409f96e93d7e117393172a")?
+    cipher = aes256_ige(key, zeros(32), message, true)?
+    expect(hex(cipher) == "f3eed1bdb5d2a03c064b5a7e3db181f8")
+    expect(aes256_ige(key, zeros(32), cipher, false)? == message)
+    digest = pbkdf2_sha512("password".bytes, "salt".bytes, 2)?
+    expect(hex(digest) == "e1d9c16aa681708a45f5c7c4e215ceb66e011a2e9f0040713f18aefdb866d53cf76cab2868a39b9f7840edce4fef5a82be67335c77a6068e04112754f27ccf4e")
+    wrapped = seal(key, message)?
+    expect(unseal(key, wrapped)? == message)
+    wrapped[25] = wrapped[25] xor 1
+    unseal(key, wrapped) {
+        Ok(_) expect(false)
+        Err(_) {}
+    }
+}

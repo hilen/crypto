@@ -21,3 +21,9 @@ unbase64url
 base32
 unbase32
 legacy_triple_des_cbc
+aes256_ige
+seal
+unseal
+mod_power
+pbkdf2_sha512
+srp_client

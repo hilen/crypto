@@ -20,4 +20,16 @@ bool hl_p256_sign(const uint8_t* pem, size_t len, const uint8_t* data, size_t co
 int32_t hl_p256_verify(const uint8_t* pem, size_t len, const uint8_t* data, size_t count, const uint8_t* bytes, size_t size);
 bool hl_legacy_des(const uint8_t* key, size_t keys, const uint8_t* iv, size_t ivs,
                    const uint8_t* data, size_t count, bool encrypt, uint8_t* out, size_t capacity);
+bool hl_ige(const uint8_t *key, size_t keys, const uint8_t *iv, size_t ivs,
+            const uint8_t *input, size_t n, bool encrypt, uint8_t *out, size_t size);
+bool hl_seal(const uint8_t *key, size_t keys, const uint8_t *nonce, size_t nonces,
+             const uint8_t *input, size_t n, bool encrypt, uint8_t *out, size_t size);
+bool hl_derive512(const uint8_t *key, size_t keys, const uint8_t *salt, size_t salts,
+                  int32_t rounds, uint8_t *out, size_t size);
+bool hl_mod_power(const uint8_t *base, size_t bases, const uint8_t *exponent, size_t exponents,
+                  const uint8_t *modulus, size_t moduli, uint8_t *out, size_t size);
+bool hl_srp_client(const uint8_t *prime, size_t primes, const uint8_t *server, size_t servers,
+                   const uint8_t *multiplier, size_t multipliers, const uint8_t *verifier, size_t verifiers,
+                   const uint8_t *secret, size_t secrets, const uint8_t *mix, size_t mixes,
+                   const uint8_t *derived, size_t lengths, uint8_t *out, size_t size);
 #endif

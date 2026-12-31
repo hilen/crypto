@@ -1,4 +1,9 @@
 import C <hilen_crypto.h> {
+    hl_srp_client(prime: [U8], server: [U8], multiplier: [U8], verifier: [U8], secret: [U8], mix: [U8], derived: [U8], mut out: [U8]) -> Bool
+    hl_ige(key: [U8], iv: [U8], input: [U8], encrypt: Bool, mut out: [U8]) -> Bool
+    hl_seal(key: [U8], nonce: [U8], input: [U8], encrypt: Bool, mut out: [U8]) -> Bool
+    hl_mod_power(base: [U8], exponent: [U8], modulus: [U8], mut out: [U8]) -> Bool
+    hl_derive512(key: [U8], salt: [U8], rounds: I32, mut out: [U8]) -> Bool
     HashHandle = HashState
     hl_legacy_des(key: [U8], iv: [U8], data: [U8], encrypt: Bool, mut out: [U8]) -> Bool
     hl_digest(bits: I32, keyed: Bool, key: [U8], data: [U8], mut out: [U8]) -> Bool
@@ -267,4 +272,57 @@ legacy_triple_des_cbc(key: [U8], iv: [U8], data: [U8], encrypt: Bool) -> Result<
         return Err("expected 24 key bytes, 8 IV bytes and full legacy DES blocks")
     }
     Ok(out.slice(0, data.count - 1).clone())
+}
+
+aes256_ige(key: [U8], iv: [U8], data: [U8], encrypt: Bool) -> Result<[U8]> {
+    out = zeros(data.count)
+    if not hl_ige(key, iv, data, encrypt, out) {
+        return Err("invalid AES-256 IGE parameters")
+    }
+    Ok(out)
+}
+
+seal(key: [U8], data: [U8]) -> Result<[U8]> {
+    nonce = secure_bytes(24)?
+    out = zeros(data.count + 16)
+    if not hl_seal(key, nonce, data, true, out) {
+        return Err("expected a 32-byte key")
+    }
+    nonce += out
+    Ok(nonce)
+}
+
+unseal(key: [U8], data: [U8]) -> Result<[U8]> {
+    if data.count < 40 {
+        return Err("truncated encrypted data")
+    }
+    out = zeros(data.count - 40)
+    if not hl_seal(key, data.slice(0, 23), data.slice(24, data.count - 1), false, out) {
+        return Err("encrypted data authentication failed")
+    }
+    Ok(out)
+}
+
+mod_power(base: [U8], exponent: [U8], modulus: [U8]) -> Result<[U8]> {
+    out = zeros(modulus.count)
+    if not hl_mod_power(base, exponent, modulus, out) {
+        return Err("invalid modular exponentiation parameters")
+    }
+    Ok(out)
+}
+
+pbkdf2_sha512(key: [U8], salt: [U8], rounds: I32) -> Result<[U8]> {
+    out = zeros(64)
+    if not hl_derive512(key, salt, rounds, out) {
+        return Err("cannot derive key")
+    }
+    Ok(out)
+}
+
+srp_client(prime: [U8], server: [U8], multiplier: [U8], verifier: [U8], secret: [U8], mix: [U8], derived: [U8]) -> Result<[U8]> {
+    out = zeros(256)
+    if not hl_srp_client(prime, server, multiplier, verifier, secret, mix, derived, out) {
+        return Err("invalid SRP parameters")
+    }
+    Ok(out)
 }
