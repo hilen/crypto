@@ -24,6 +24,9 @@ legacy_triple_des_cbc
 aes256_ige
 seal
 unseal
+seal_bound
+unseal_bound
+open_aes256_gcm
 mod_power
 pbkdf2_sha512
 srp_client

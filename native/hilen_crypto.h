@@ -24,6 +24,11 @@ bool hl_ige(const uint8_t *key, size_t keys, const uint8_t *iv, size_t ivs,
             const uint8_t *input, size_t n, bool encrypt, uint8_t *out, size_t size);
 bool hl_seal(const uint8_t *key, size_t keys, const uint8_t *nonce, size_t nonces,
              const uint8_t *input, size_t n, bool encrypt, uint8_t *out, size_t size);
+bool hl_seal_bound(const uint8_t *key, size_t keys, const uint8_t *nonce, size_t nonces,
+                   const uint8_t *label, size_t labels, const uint8_t *input, size_t n,
+                   bool encrypt, uint8_t *out, size_t size);
+bool hl_open_gcm(const uint8_t *key, size_t keys, const uint8_t *nonce, size_t nonces,
+                 const uint8_t *input, size_t n, uint8_t *out, size_t size);
 bool hl_derive512(const uint8_t *key, size_t keys, const uint8_t *salt, size_t salts,
                   int32_t rounds, uint8_t *out, size_t size);
 bool hl_mod_power(const uint8_t *base, size_t bases, const uint8_t *exponent, size_t exponents,

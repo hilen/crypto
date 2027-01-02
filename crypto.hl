@@ -1,6 +1,8 @@
 import C <hilen_crypto.h> {
     hl_srp_client(prime: [U8], server: [U8], multiplier: [U8], verifier: [U8], secret: [U8], mix: [U8], derived: [U8], mut out: [U8]) -> Bool
     hl_ige(key: [U8], iv: [U8], input: [U8], encrypt: Bool, mut out: [U8]) -> Bool
+    hl_seal_bound(key: [U8], nonce: [U8], label: [U8], input: [U8], encrypt: Bool, mut out: [U8]) -> Bool
+    hl_open_gcm(key: [U8], nonce: [U8], input: [U8], mut out: [U8]) -> Bool
     hl_seal(key: [U8], nonce: [U8], input: [U8], encrypt: Bool, mut out: [U8]) -> Bool
     hl_mod_power(base: [U8], exponent: [U8], modulus: [U8], mut out: [U8]) -> Bool
     hl_derive512(key: [U8], salt: [U8], rounds: I32, mut out: [U8]) -> Bool
@@ -299,6 +301,38 @@ unseal(key: [U8], data: [U8]) -> Result<[U8]> {
     out = zeros(data.count - 40)
     if not hl_seal(key, data.slice(0, 23), data.slice(24, data.count - 1), false, out) {
         return Err("encrypted data authentication failed")
+    }
+    Ok(out)
+}
+
+seal_bound(key: [U8], label: [U8], data: [U8]) -> Result<[U8]> {
+    nonce = secure_bytes(24)?
+    out = zeros(data.count + 16)
+    if not hl_seal_bound(key, nonce, label, data, true, out) {
+        return Err("cannot seal secret")
+    }
+    nonce += out
+    Ok(nonce)
+}
+
+unseal_bound(key: [U8], label: [U8], data: [U8]) -> Result<[U8]> {
+    if data.count < 40 {
+        return Err("cannot open sealed secret")
+    }
+    out = zeros(data.count - 40)
+    if not hl_seal_bound(key, data.slice(0, 23), label, data.slice(24, data.count - 1), false, out) {
+        return Err("cannot open sealed secret")
+    }
+    Ok(out)
+}
+
+open_aes256_gcm(key: [U8], nonce: [U8], input: [U8]) -> Result<[U8]> {
+    if input.count < 16 {
+        return Err("cannot open AES-GCM data")
+    }
+    out = zeros(input.count - 16)
+    if not hl_open_gcm(key, nonce, input, out) {
+        return Err("cannot open AES-GCM data")
     }
     Ok(out)
 }

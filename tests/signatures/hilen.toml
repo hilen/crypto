@@ -2,4 +2,4 @@
 name = "crypto_signatures"
 
 [dependencies]
-crypto = { path = "../.." }
+crypto = "1.1.6"

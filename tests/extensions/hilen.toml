@@ -2,4 +2,4 @@
 name = "extensions"
 
 [dependencies]
-crypto = { path = "../.." }
+crypto = "1.1.6"

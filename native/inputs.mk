@@ -24,7 +24,7 @@ $(CRYPTO_DIR)/engine.c: $(LIBS)/tooling/portable.mk $(CRYPTO_DIR)/inputs.mk $(CR
 	cp $(CRYPTO_DIR)/config.h $(CRYPTO_INPUT)/$(MBED)/include/mbedtls/mbedtls_config.h
 	cd $(CRYPTO_INPUT) && printf '#include "%s.c"\n' $(addprefix $(MBED)/library/,$(MBED_UNITS)) $(MONO)/src/monocypher > inputs.c
 	echo '#include "tail.h"' >> $(CRYPTO_INPUT)/inputs.c
-	$(call portable_source,$(CRYPTO_INPUT),-DMBEDTLS_AES_C -DMBEDTLS_AES_ROM_TABLES -DMBEDTLS_PKCS5_C -I$(MBED)/library -I$(MBED)/include -I../../$(CRYPTO_DIR) -I$(MONO)/src)
+	$(call portable_source,$(CRYPTO_INPUT),-DMBEDTLS_AES_C -DMBEDTLS_AES_ROM_TABLES -DMBEDTLS_PKCS5_C -DMBEDTLS_CIPHER_C -DMBEDTLS_GCM_C -I$(MBED)/library -I$(MBED)/include -I../../$(CRYPTO_DIR) -I$(MONO)/src)
 	cat $(CRYPTO_DIR)/prefix.h $(CRYPTO_INPUT)/library.c > $(CRYPTO_INPUT)/engine.c
 	echo '#pragma clang diagnostic pop' >> $(CRYPTO_INPUT)/engine.c
 	mv $(CRYPTO_INPUT)/engine.c $@

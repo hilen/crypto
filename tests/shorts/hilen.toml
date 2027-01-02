@@ -2,4 +2,4 @@
 name = "crypto_shorts"
 
 [dependencies]
-crypto = { path = "../.." }
+crypto = "1.1.6"

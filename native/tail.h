@@ -38,6 +38,9 @@
 #undef RT3
 #undef round_constants
 #undef aes_maybe_realign
+#include "cipher.c"
+#include "cipher_wrap.c"
+#include "gcm.c"
 #include "pkcs5.c"
 #define hash_reduce ed25519_hash_reduce
 #include "optional/monocypher-ed25519.c"

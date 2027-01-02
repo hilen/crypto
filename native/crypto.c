@@ -191,6 +191,33 @@ bool hl_seal(const uint8_t *key, size_t keys, const uint8_t *nonce, size_t nonce
     return n >= 16 && n - 16 == size && crypto_aead_unlock(out, input, key, nonce, NULL, 0, input + 16, size) == 0;
 }
 
+bool hl_seal_bound(const uint8_t *key, size_t keys, const uint8_t *nonce, size_t nonces,
+                   const uint8_t *label, size_t labels, const uint8_t *input, size_t n,
+                   bool encrypt, uint8_t *out, size_t size) {
+    if (keys != 32 || nonces != 24) return false;
+    if (encrypt) {
+        if (size < 16 || size - 16 != n) return false;
+        crypto_aead_lock(out, out + n, key, nonce, label, labels, input, n);
+        return true;
+    }
+    return n >= 16 && n - 16 == size &&
+           crypto_aead_unlock(out, input + size, key, nonce, label, labels, input, size) == 0;
+}
+
+bool hl_open_gcm(const uint8_t *key, size_t keys, const uint8_t *nonce, size_t nonces,
+                 const uint8_t *input, size_t n, uint8_t *out, size_t size) {
+    if (keys != 32 || nonces != 12 || n < 16 || n - 16 != size) return false;
+    mbedtls_gcm_context ctx;
+    mbedtls_gcm_init(&ctx);
+    int status = mbedtls_gcm_setkey(&ctx, MBEDTLS_CIPHER_ID_AES, key, 256);
+    if (!status) {
+        status = mbedtls_gcm_auth_decrypt(&ctx, size, nonce, nonces, NULL, 0,
+                                          input + size, 16, input, out);
+    }
+    mbedtls_gcm_free(&ctx);
+    return status == 0;
+}
+
 bool hl_derive512(const uint8_t *key, size_t keys, const uint8_t *salt, size_t salts,
                   int32_t rounds, uint8_t *out, size_t size) {
     return rounds > 0 && size == 64 && !mbedtls_pkcs5_pbkdf2_hmac_ext(MBEDTLS_MD_SHA512, key, keys, salt, salts, rounds, 64, out);
